@@ -5,7 +5,7 @@ package com.sokoban.model;
  *
  * <p>Estas constantes son los elementos almacenados en el {@link com.sokoban.ds.InputBuffer}.
  * Separar comandos de lógica de juego sigue el patrón <em>Command Pattern</em>,
- * facilitando futuros replays, gravación de partidas y análisis automático de soluciones.
+ * facilitando futuros replays, grabación de partidas y análisis automático de soluciones.
  *
  * <h3>Complejidad del enum:</h3>
  * <ul>
@@ -42,7 +42,7 @@ public enum Command {
      */
     public boolean isMovement() {
         return this == MOVE_UP || this == MOVE_DOWN
-                || this == MOVE_LEFT || this == MOVE_RIGHT;
+            || this == MOVE_LEFT || this == MOVE_RIGHT;
     }
 
     /**

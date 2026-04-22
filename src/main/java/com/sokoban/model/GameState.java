@@ -40,120 +40,43 @@ import java.util.TreeSet;
  */
 public final class GameState {
 
-    // ──────────────────────────────────────────────
-    //  Campos de estado lógico (parte de la identidad)
-    // ──────────────────────────────────────────────
-
-    /** Posición actual del jugador. */
     private final Position player;
-
-    /**
-     * Conjunto de posiciones de cajas, ordenado canónicamente (fila, col).
-     * La canonicalización garantiza que dos estados con las mismas cajas
-     * en distinto orden de inserción sean {@code equals}.
-     */
     private final Set<Position> boxes;
-
-    // ──────────────────────────────────────────────
-    //  Estadísticas (NO forman parte de la identidad)
-    // ──────────────────────────────────────────────
-
-    /** Total de movimientos realizados hasta este estado. */
     private final int moveCount;
-
-    /** Total de empujes de cajas hasta este estado. */
     private final int pushCount;
-
-    /** Tiempo acumulado en milisegundos hasta este estado. */
     private final long elapsedMillis;
-
-    // ──────────────────────────────────────────────
-    //  Cache del hashCode
-    // ──────────────────────────────────────────────
-
-    /**
-     * Hash code cacheado. Se calcula en la primera llamada a {@link #hashCode()}
-     * y se reutiliza en todas las siguientes. Seguro en un objeto inmutable
-     * sin necesidad de sincronización (worst case: se calcula dos veces en
-     * concurrencia, ambas con el mismo resultado).
-     */
     private int cachedHash;
     private boolean hashComputed;
 
-    // ──────────────────────────────────────────────
-    //  Constructor principal
-    // ──────────────────────────────────────────────
-
-    /**
-     * Construye un nuevo estado inmutable.
-     *
-     * @param player       posición del jugador (no nulo)
-     * @param boxes        posiciones de cajas (se copia internamente; no nulo)
-     * @param moveCount    movimientos acumulados (≥ 0)
-     * @param pushCount    empujes acumulados (≥ 0)
-     * @param elapsedMillis tiempo transcurrido en ms (≥ 0)
-     */
     public GameState(Position player, Set<Position> boxes,
                      int moveCount, int pushCount, long elapsedMillis) {
         if (player == null) throw new IllegalArgumentException("player no puede ser null");
         if (boxes  == null) throw new IllegalArgumentException("boxes no puede ser null");
-
         this.player        = player;
         this.moveCount     = moveCount;
         this.pushCount     = pushCount;
         this.elapsedMillis = elapsedMillis;
         this.hashComputed  = false;
-
-        // Copia defensiva y canonicalización (orden fila-columna)
         TreeSet<Position> sorted = new TreeSet<>(boxes);
         this.boxes = Collections.unmodifiableSet(sorted);
     }
 
-    // ──────────────────────────────────────────────
-    //  Constructores de conveniencia (factory methods)
-    // ──────────────────────────────────────────────
-
-    /**
-     * Estado inicial de un nivel (0 movimientos, 0 empujes, tiempo 0).
-     *
-     * @param player posición inicial del jugador
-     * @param boxes  posiciones iniciales de las cajas
-     * @return nuevo GameState en t=0
-     */
     public static GameState initial(Position player, Set<Position> boxes) {
         return new GameState(player, boxes, 0, 0, 0L);
     }
 
-    // ──────────────────────────────────────────────
-    //  Métodos de transición (retornan NUEVO estado)
-    // ──────────────────────────────────────────────
-
     /**
      * Retorna un nuevo estado con el jugador en {@code newPlayer}.
-     * Las cajas y estadísticas son copiadas del estado actual.
-     *
-     * <p>Complejidad: O(B log B)
-     *
-     * @param newPlayer nueva posición del jugador
-     * @param movedTime tiempo adicional transcurrido en ms
-     * @return nuevo GameState
+     * Complejidad: O(B log B)
      */
     public GameState withPlayer(Position newPlayer, long movedTime) {
         return new GameState(newPlayer, boxes,
-                moveCount + 1, pushCount, elapsedMillis + movedTime);
+                             moveCount + 1, pushCount, elapsedMillis + movedTime);
     }
 
     /**
      * Retorna un nuevo estado con la caja en {@code from} movida a {@code to}.
-     * Incrementa el contador de empujes y de movimientos.
-     *
-     * <p>Complejidad: O(B log B)
-     *
-     * @param from       posición actual de la caja
-     * @param to         nueva posición de la caja
-     * @param movedTime  tiempo adicional transcurrido en ms
-     * @return nuevo GameState
-     * @throws IllegalArgumentException si no hay caja en {@code from}
+     * Complejidad: O(B log B)
      */
     public GameState withBoxMoved(Position from, Position to,
                                   Position newPlayer, long movedTime) {
@@ -164,40 +87,19 @@ public final class GameState {
         newBoxes.remove(from);
         newBoxes.add(to);
         return new GameState(newPlayer, newBoxes,
-                moveCount + 1, pushCount + 1, elapsedMillis + movedTime);
+                             moveCount + 1, pushCount + 1, elapsedMillis + movedTime);
     }
 
-    // ──────────────────────────────────────────────
-    //  Getters
-    // ──────────────────────────────────────────────
-
-    /** @return posición del jugador en este estado */
-    public Position getPlayer() { return player; }
-
-    /** @return vista no modificable del conjunto de cajas */
-    public Set<Position> getBoxes() { return boxes; }
-
-    /** @return número de movimientos realizados hasta este estado */
-    public int getMoveCount() { return moveCount; }
-
-    /** @return número de empujes de cajas hasta este estado */
-    public int getPushCount() { return pushCount; }
-
-    /** @return tiempo acumulado en milisegundos */
-    public long getElapsedMillis() { return elapsedMillis; }
-
-    /** @return true si la caja está en la posición dada */
-    public boolean hasBoxAt(Position p) { return boxes.contains(p); }
-
-    // ──────────────────────────────────────────────
-    //  Identidad lógica (equals / hashCode)
-    // ──────────────────────────────────────────────
+    public Position      getPlayer()       { return player;        }
+    public Set<Position> getBoxes()        { return boxes;         }
+    public int           getMoveCount()    { return moveCount;     }
+    public int           getPushCount()    { return pushCount;     }
+    public long          getElapsedMillis(){ return elapsedMillis; }
+    public boolean       hasBoxAt(Position p){ return boxes.contains(p); }
 
     /**
-     * Dos estados son iguales si y solo si el jugador y las cajas
-     * están en las mismas posiciones. Las estadísticas NO se consideran.
-     *
-     * <p>Complejidad: O(B)
+     * Identidad lógica basada en jugador + cajas (NO en estadísticas).
+     * Complejidad: O(B)
      */
     @Override
     public boolean equals(Object o) {
@@ -208,17 +110,11 @@ public final class GameState {
     }
 
     /**
-     * Hash basado en jugador y cajas (no en estadísticas).
-     * Usa caché para evitar recomputar O(B) en cada lookup de HashMap.
-     *
-     * <p>Consistente con {@link #equals}: si a.equals(b) → a.hashCode() == b.hashCode()
-     *
-     * <p>Complejidad: O(B) primera vez; O(1) posteriormente.
+     * Hash cacheado. O(B) primera vez; O(1) posteriores.
      */
     @Override
     public int hashCode() {
         if (!hashComputed) {
-            // Multiplicación por primo para mezclar bits y reducir colisiones
             cachedHash = 31 * player.hashCode() + boxes.hashCode();
             hashComputed = true;
         }
@@ -231,4 +127,3 @@ public final class GameState {
                 player, boxes.size(), moveCount, pushCount, elapsedMillis);
     }
 }
-

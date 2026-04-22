@@ -90,4 +90,3 @@ public final class Position implements Comparable<Position> {
         return "(" + row + "," + col + ")";
     }
 }
-
